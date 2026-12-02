@@ -790,12 +790,24 @@ class ShuffleTycoonWallet(Toggle):
     default = 0
 
 
+class AdditionalItems(Toggle):
+    """
+    Add extra copies of any item to the item pool, on top of the extra copies
+    Plentiful Items gives out when enabled. Extra Items picks which items get
+    extra copies, and how many of each, and listing anything there turns this
+    on by itself.
+    """
+    display_name = "Additional Items"
+    default = 0
+
+
 class ExtraItems(ItemDict):
     """
-    Add extra copies of items into the pool on top of what is already there.
-    For example, "Goron Mask: 2" adds two more Goron Masks, giving three total.
-    Items with dedicated count options (Stray Fairies, Skulltula Tokens,
-    Triforce Pieces, Traps) should use those options instead.
+    Which items get extra copies, and how many of each. Listing any item turns
+    Additional Items on. For example, "Goron Mask: 2" adds two more Goron
+    Masks, giving three total. Songs are left out while Shuffle Songs is set
+    to Song Locations. Items with dedicated count options (Stray Fairies,
+    Skulltula Tokens, Triforce Pieces, Traps) should use those options instead.
     """
     verify_item_name = True
     display_name = "Extra Items"
@@ -827,6 +839,7 @@ class MM2ShipOptions(PerGameCommonOptions):
     placement_stray_fairies: PlacementStrayFairies
 
     plentiful_items: PlentifulItems
+    additional_items: AdditionalItems
     purchase_infinite_rupees: PurchaseInfiniteRupees
 
     shuffle_triforce_pieces: ShuffleTriforcePieces
@@ -946,6 +959,7 @@ mm2ship_option_groups = [
         PlacementStrayFairies,
 
         PlentifulItems,
+        AdditionalItems,
         ExtraItems,
         PurchaseInfiniteRupees,
 

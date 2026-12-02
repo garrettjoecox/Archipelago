@@ -190,6 +190,11 @@ class MM2ShipWorld(World):
             for shop_location in all_shop_locations:
                 self.shop_prices[f"RC_{shop_location.name}"] = self.random.randint(0, 200)
 
+        # A list implies the toggle, so a yaml that names items gets them, and
+        # slot_data reports RO_ADDITIONAL_ITEMS the way the 2ship menu would.
+        if self.options.extra_items.value:
+            self.options.additional_items.value = 1
+
         # Vanilla Stray Fairies never enter the pool, so every dungeon keeps its
         # full set of 15 whatever the pool cap says. OnFileCreate.cpp normalizes
         # the option the same way, which also stops the clamp below from

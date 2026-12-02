@@ -34,7 +34,7 @@ the Randomizer section works in Archipelago saves, as do the usual 2S2H enhancem
 
 The easiest way is to let the game write it for you. Set up the seed you want in 2S2H's Randomizer menu as usual,
 then open the ESC menu, go to Network > Archipelago and press "Export YAML" under "Player Options File". That writes
-every randomizer option you have set, plus your starting items and excluded checks, to
+every randomizer option you have set, plus your starting items, additional items and excluded checks, to
 `archipelago/<slot name>.yaml` in your 2S2H folder, and opens that folder for you. Copy the file into your
 Archipelago installation's `Players` folder, or upload it at https://archipelago.gg/uploads. Options that only exist
 in Archipelago, such as `progression_balancing` and `accessibility`, are left at their defaults and can be added by

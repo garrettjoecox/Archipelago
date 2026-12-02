@@ -215,6 +215,69 @@ class TestTriforceNoRoomRaises(MM2ShipTestBase):
             self.world_setup()
 
 
+class TestAdditionalItems(MM2ShipTestBase):
+    """GeneratePools.cpp adds the Additional Items copies after Plentiful has
+    made its duplicates, so the two stack instead of multiplying."""
+
+    options = {
+        "plentiful_items": True,
+        "extra_items": {"Goron Mask": 2},
+        "shuffle_pot_drops": True,  # room for the plentiful duplicates
+    }
+
+    def test_copies_are_not_doubled_by_plentiful(self) -> None:
+        masks = sum(1 for item in self.multiworld.itempool
+                    if item.player == self.player and item.name == "Goron Mask")
+        self.assertEqual(masks, 4)  # vanilla + its plentiful duplicate + the two asked for
+
+
+class TestExtraItemsImplyAdditionalItems(MM2ShipTestBase):
+    """A list on its own is enough. The toggle follows it, so the game is told
+    RO_ADDITIONAL_ITEMS is on for a seed that has additional items in it."""
+
+    options = {"additional_items": False, "extra_items": {"Goron Mask": 2}}
+
+    def test_copies_added(self) -> None:
+        masks = sum(1 for item in self.multiworld.itempool
+                    if item.player == self.player and item.name == "Goron Mask")
+        self.assertEqual(masks, 3)
+
+    def test_toggle_reported_on(self) -> None:
+        self.assertEqual(self.world.fill_slot_data()["additional_items"], 1)
+
+
+class TestAdditionalItemsWithoutAList(MM2ShipTestBase):
+    options = {"additional_items": True}
+
+    def test_nothing_added(self) -> None:
+        masks = sum(1 for item in self.multiworld.itempool
+                    if item.player == self.player and item.name == "Goron Mask")
+        self.assertEqual(masks, 1)
+
+
+class TestAdditionalItemsSongLocations(MM2ShipTestBase):
+    """IsEligibleForAdditionalItems: under Song Locations there are only ever
+    as many song checks as songs, so an extra song has nowhere to go."""
+
+    options = {
+        "shuffle_songs": "song_locations",
+        "extra_items": {"Epona's Song": 2, "Goron Mask": 1},
+    }
+
+    def _held(self, name: str) -> int:
+        pooled = sum(1 for item in self.multiworld.itempool
+                     if item.player == self.player and item.name == name)
+        placed = sum(1 for location in self.multiworld.get_filled_locations(self.player)
+                     if location.item.player == self.player and location.item.name == name)
+        return pooled + placed
+
+    def test_songs_are_left_out(self) -> None:
+        self.assertEqual(self._held("Epona's Song"), 1)
+
+    def test_other_items_still_added(self) -> None:
+        self.assertEqual(self._held("Goron Mask"), 2)
+
+
 class TestStartingHealthAddsHeartPieces(MM2ShipTestBase):
     """Below three hearts, GeneratePools.cpp puts four extra Heart Pieces in the
     pool per missing heart so the player can climb back to capacity."""

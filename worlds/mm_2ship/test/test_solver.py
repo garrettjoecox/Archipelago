@@ -125,6 +125,23 @@ class TestSolverCoverage(MM2ShipTestBase):
         self.assertFalse(can_explode("Powder Keg", "Goron Mask"),
                          "Powder Keg + Goron Mask granted explosives")
 
+    def test_song_notes_need_an_ocarina(self) -> None:
+        """canPlaySong checks for the ocarina itself, ahead of its switch, and
+        region rules lean on that instead of repeating HAS_ITEM. The generator
+        only reads the switch, so that check is a hand port: without it the
+        Termina Field wall, Evan's song and the scarecrow all open with no
+        ocarina."""
+        solver = self.world.logic
+        ocarina = ITEMS["OCARINA"].name
+        with_ocarina = dict(solver.starting_counts)
+        self.assertTrue(with_ocarina.get(ocarina), "default options should start with the ocarina")
+        without_ocarina = {name: n for name, n in with_ocarina.items() if name != ocarina}
+
+        for song in ("OCARINA_SONG_TERMINA_WALL", "OCARINA_SONG_EVAN_PART1", "OCARINA_SONG_SCARECROW_SPAWN"):
+            self.assertTrue(LogicContext(solver, with_ocarina).can_play_notes(song), song)
+            self.assertFalse(LogicContext(solver, without_ocarina).can_play_notes(song),
+                             f"{song} playable without an ocarina")
+
     def test_consumables_absent_when_option_off(self) -> None:
         solver = self.world.logic  # options = {} -> starting_consumables off
         ctx = LogicContext(solver, dict(solver.starting_counts))

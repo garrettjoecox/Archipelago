@@ -7,9 +7,9 @@
 """Provenance of the generated data: the 2ship checkout it came from."""
 
 # 2ship's CMake project version, which the client reports as gBuildVersion.
-BUILD_VERSION: str = '0.11.0'
+BUILD_VERSION: str = '0.12.0'
 
-SOURCE_COMMIT: str = '532f41f1076ef6c5cb2ac999172aae38f25f6d8a'
+SOURCE_COMMIT: str = '3ac016e398ff784cad7a81b85a347122b2e763e5'
 
 # True when that checkout had uncommitted changes, so the commit alone
 # does not identify the sources this was built from.

@@ -533,8 +533,28 @@ def parse_can_kill_enemy(logic_h: str) -> dict[str, str]:
 # Drift ledger for hand-ported C++
 # ---------------------------------------------------------------------------
 
+LOGIC_H = "mm/2s2h/Rando/Logic/Logic.h"
+
+
+def switch_preamble(text: str, signature_re: str) -> str:
+    """What a switch-shaped function does before it reaches its switch.
+
+    parse_switch_cases reads the cases and nothing else, so these statements
+    never reach the generated tables. They are ported by hand:
+    LogicRuntime.can_play_notes for canPlaySong, and the wrapper emit.py writes
+    around CAN_KILL_ENEMY for CanKillEnemy.
+    """
+    body = cpp.extract_function_body(text, signature_re)
+    m = re.search(r"switch\s*\(", body)
+    if not m:
+        raise ValueError(f"no switch in: {signature_re}")
+    return body[:m.start()]
+
+
 DRIFT_TARGETS = [
-    # (key, path-relative-to-2ship-root, extraction)
+    # (key, path-relative-to-2ship-root, extraction): the whole file when the
+    # extraction is None, one function body when it is a signature regex, or
+    # whatever a callable returns for the file's text.
     ("GeneratePools.cpp",        "mm/2s2h/Rando/Logic/GeneratePools.cpp", None),
     ("StartingItems.cpp",        "mm/2s2h/Rando/StartingItems.cpp", None),
     # Normalizes options before generation (e.g. stray_fairies_max under vanilla
@@ -558,7 +578,19 @@ DRIFT_TARGETS = [
     # Parsed for grant flags, but extra_slot_grants below is hand-written: a
     # *changed* grant (rather than a removed one) would otherwise be silent.
     ("GiveItem.cpp",             "mm/2s2h/Rando/GiveItem.cpp", None),
+    # Upstream moved the ocarina requirement out of the CAN_PLAY_SONG macro and
+    # every region rule into the top of canPlaySong. The regenerated rules
+    # dropped it and nothing replaced it, so the logic quietly stopped asking
+    # for an ocarina.
+    ("Logic.h:canPlaySong (ahead of its switch)", LOGIC_H,
+     lambda text: switch_preamble(text, r"inline\s+bool\s+canPlaySong\s*\(")),
+    ("Logic.h:CanKillEnemy (ahead of its switch)", LOGIC_H,
+     lambda text: switch_preamble(text, r"inline\s+bool\s+CanKillEnemy\s*\(")),
 ]
+
+# Primitives whose C++ body is switch cases the generator already reads as
+# data. Their hand-ported part is tracked through switch_preamble above.
+GENERATED_BODY_PRIMITIVES = {"canPlaySong"}
 
 
 def read_build_version(root: Path) -> str:
@@ -596,21 +628,45 @@ def read_source_revision(root: Path) -> tuple[str, bool]:
 
 
 def compute_drift(root: Path) -> dict[str, str]:
+    def digest(text: str) -> str:
+        normalized = re.sub(r"\s+", " ", text).strip()
+        return hashlib.sha256(normalized.encode()).hexdigest()[:16]
+
     hashes: dict[str, str] = {}
-    for key, rel, extract_re in DRIFT_TARGETS:
+    for key, rel, extract in DRIFT_TARGETS:
         p = root / rel
         if not p.exists():
             hashes[key] = "MISSING"
             continue
         text = cpp.load_source(p)
-        if extract_re:
+        if extract:
             try:
-                text = cpp.extract_function_body(text, extract_re)
+                text = extract(text) if callable(extract) else cpp.extract_function_body(text, extract)
             except ValueError:
                 hashes[key] = "FUNCTION-MISSING"
                 continue
-        normalized = re.sub(r"\s+", " ", text).strip()
-        hashes[key] = hashlib.sha256(normalized.encode()).hexdigest()[:16]
+        hashes[key] = digest(text)
+
+    # Every Logic.h macro and inline function translate.py maps onto a
+    # hand-written LogicContext primitive. A translated rule only ever names
+    # them, so a changed definition shows up nowhere in the generated output.
+    # Primitives defined in the game's own headers are not tracked.
+    logic_h_path = root / LOGIC_H
+    if logic_h_path.exists():
+        logic_h = cpp.load_source(logic_h_path)
+        macros = cpp.parse_defines(logic_h)
+        primitives = {*translate.PRIMITIVE_CALLS, *translate.PRIMITIVE_CALLS_0, *translate.PRIMITIVE_IDENTS}
+        for name in sorted(primitives - GENERATED_BODY_PRIMITIVES):
+            key = f"Logic.h:{name}"
+            if key in hashes:
+                continue
+            if name in macros:
+                hashes[key] = digest(f"{macros[name].params} {macros[name].body}")
+                continue
+            try:
+                hashes[key] = digest(cpp.extract_function_body(logic_h, rf"inline\s+[\w:]+\s+{name}\s*\("))
+            except ValueError:
+                pass
     return hashes
 
 
@@ -1089,6 +1145,7 @@ def main() -> None:
     if ledger_path.exists():
         baseline = json.loads(ledger_path.read_text())
         drifted = [k for k, v in current.items() if baseline.get(k) != v]
+        drifted += [f"{k} (no longer found)" for k in baseline if k not in current]
     if args.accept_drift or not ledger_path.exists():
         ledger_path.write_text(json.dumps(current, indent=2) + "\n")
         print(f"[genlogic] drift baseline written to {ledger_path.name}")

@@ -13,6 +13,7 @@ RO_OPTIONS: dict[str, tuple[str, int]] = {
     "RO_ACCESS_MOON_MASKS_COUNT": ('access_moon_masks_count', 0),
     "RO_ACCESS_MOON_REMAINS_COUNT": ('access_moon_remains_count', 4),
     "RO_ACCESS_TRIALS": ('access_trials', 0),
+    "RO_ADDITIONAL_ITEMS": ('additional_items', 0),
     "RO_CLOCK_SHUFFLE": ('clock_shuffle', 0),
     "RO_CLOCK_SHUFFLE_PROGRESSIVE": ('clock_shuffle_progressive', 0),
     "RO_CLOCK_TERMINAL_TIME": ('clock_terminal_time', 350),

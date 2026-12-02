@@ -75,6 +75,12 @@ Python changes needed for those.
 - `expand_time_forward` / `owned_time_slices` ← `TimeLogic.cpp`
 - `owns_half_day` ← `Logic.h OwnsHalfDayForMode`
 - `can_access_dungeon` ← `Logic.h CanAccessDungeon`
+- every other `LogicContext` primitive ← the `Logic.h` macro or inline function
+  `translate.py` maps onto it (`CAN_PLAY_SONG`, `CAN_AFFORD`, `ClockCount`, ...).
+  A translated rule only names these, so the ledger carries one entry each
+- `can_play_notes` ← what `canPlaySong` does ahead of its switch. The cases are
+  generated, the statements before them are not. Same for `CanKillEnemy`, whose
+  soul check is written out by `emit.py`
 - starting items ← `StartingItems.cpp GetComputedStartingItems`
 - pool composition ← `GeneratePools.cpp` (in `ItemPool.py`)
 - own-dungeon placement ← `PlacementConstraints.cpp` (in `PlacementConstraints.py`)
@@ -185,6 +191,12 @@ python worlds/mm_2ship/tools/genlogic/generate.py ~/Developer/2ship2harkinian --
 `Archipelago.cpp` and `CheckTracker.cpp` are tracked but not ported: read those
 diffs and confirm they don't contradict the solver.
 
+A `Logic.h:<NAME>` entry is one primitive's C++ definition. Read it together
+with the generated diff: when a requirement moves *into* a primitive, the
+region rules that used to spell it out lose it in the same commit, and
+`RegionData.py` shows only the removals. That is how the ocarina check went
+missing once, when upstream folded it into `canPlaySong`.
+
 ### 4. Hand-written follow-ups
 
 `Options.py` is hand-written (its docstrings are the yaml documentation), as
@@ -201,6 +213,9 @@ are the solver and pool-composition ports. Match the change to its case:
 4. If it gates a *location type*, also add it to `LocationFilter.RCTYPE_OPTION`,
    the `Allsanity` preset and `TestAllShuffles`. All four are checked by
    `test_location_type_options_are_wired_everywhere`.
+5. If the option comes with a list the menu stores outside `RO_*` (Additional
+   Items and its per-item counts), the list needs its own AP option and its own
+   block in `ExportYaml.cpp`. The generator only checks the `RO_*` half.
 
 #### b. New or renumbered choice value
 

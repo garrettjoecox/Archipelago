@@ -90,10 +90,10 @@ def CAN_FULLY_CUT_KEATON_GRASS(s):
     return s.has_magic() and (s.equip_value('EQUIP_TYPE_SWORD') >= EQUIP_VALUE_SWORD_RAZOR) and s.weekeventreg('WEEKEVENTREG_RECEIVED_GREAT_SPIN_ATTACK')
 
 def CAN_GROW_BEAN_PLANT(s):
-    return s.has_item('ITEM_MAGIC_BEANS') and (s.can_play_song('STORMS') or (s.has_bottle() and (s.can_access('SPRING_WATER') or s.can_access('HOT_SPRING_WATER'))))
+    return s.has_item('ITEM_MAGIC_BEANS') and (s.can_play_song('STORMS') or (s.has_bottle() and s.can_access('SPRING_WATER')))
 
 def CAN_HOOK_SCARECROW(s):
-    return s.has_item('ITEM_OCARINA_OF_TIME') and s.has_item('ITEM_HOOKSHOT') and s.can_play_notes('OCARINA_SONG_SCARECROW_SPAWN')
+    return s.has_item('ITEM_HOOKSHOT') and s.can_play_notes('OCARINA_SONG_SCARECROW_SPAWN')
 
 def CAN_LIGHT_TORCH_NEAR_ANOTHER(s):
     return s.has_item('ITEM_DEKU_STICK') or s.can_use_magic_arrow('FIRE')

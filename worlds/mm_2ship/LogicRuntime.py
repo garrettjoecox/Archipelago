@@ -243,6 +243,11 @@ class LogicContext:
         return sum(1 for flag in OCARINA_BUTTON_FLAGS if self.rando_inf(flag))
 
     def can_play_notes(self, ocarina_song: str) -> bool:
+        """Logic.h canPlaySong. Only its switch is generated (SONG_NOTE_REQS);
+        the ocarina check ahead of it is ported here, and region rules rely on
+        it instead of repeating HAS_ITEM(ITEM_OCARINA_OF_TIME)."""
+        if not self.has_item("ITEM_OCARINA_OF_TIME"):
+            return False
         req = SONG_NOTE_REQS.get(ocarina_song)
         if req is None:
             return True  # canPlaySong's default case
@@ -254,11 +259,10 @@ class LogicContext:
         return True
 
     def can_play_song(self, song: str) -> bool:
-        """CAN_PLAY_SONG(song): ocarina + quest song + enough buttons."""
+        """CAN_PLAY_SONG(song): quest song + canPlaySong, which brings the
+        ocarina and button requirements."""
         quest = f"QUEST_SONG_{song}"
-        return (self.has_item("ITEM_OCARINA_OF_TIME")
-                and self.quest_item(quest)
-                and self.can_play_notes(QUEST_TO_OCARINA[quest]))
+        return self.quest_item(quest) and self.can_play_notes(QUEST_TO_OCARINA[quest])
 
     def can_use_magic_arrow(self, arrow: str) -> bool:
         return (self.has_item("ITEM_BOW")

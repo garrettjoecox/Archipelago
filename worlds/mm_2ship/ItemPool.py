@@ -190,11 +190,9 @@ def create_item_pool(world: "MM2ShipWorld") -> None:
                      if i.player == world.player and i.name == "Heart Piece"][:to_remove]:
             world.multiworld.itempool.remove(item)
 
-    for item_name, count in world.options.extra_items.items():
-        for _ in range(count):
-            world.multiworld.itempool.append(world.create_item(item_name))
-
     # Last, because it counts the songs the steps above left in the pool.
+    # Plentiful and Additional Items come later still, but under Song Locations
+    # neither adds a song, so the count is already final.
     junk_surplus_song_locations(world)
 
 
@@ -218,8 +216,6 @@ def junk_surplus_song_locations(world: "MM2ShipWorld") -> None:
     song_locations = [location for location in world.multiworld.get_unfilled_locations(world.player)
                       if location.name in SONG_LOCATION_VALUES]
 
-    # More songs than checks (extra_items can do it) underflows upstream's
-    # size_t. Here it just means there is nothing to junk.
     surplus = len(song_locations) - song_items
     if surplus <= 0:
         return
@@ -236,8 +232,9 @@ def junk_surplus_song_locations(world: "MM2ShipWorld") -> None:
 
 
 def create_plentiful_and_trap_items(world: "MM2ShipWorld") -> None:
-    """Duplicate majors under plentiful_items, then top the pool up to the
-    location count with triforce pieces, traps and filler."""
+    """Duplicate majors under plentiful_items, add the additional_items copies,
+    then top the pool up to the location count with triforce pieces, traps and
+    filler."""
     if world.options.plentiful_items.value:
         plentiful_candidates = []
 
@@ -280,6 +277,16 @@ def create_plentiful_and_trap_items(world: "MM2ShipWorld") -> None:
                     plentiful_candidates.append(item.name)
 
         for item_name in plentiful_candidates:
+            world.multiworld.itempool.append(world.create_item(item_name))
+
+    # Additional Items. After Plentiful, as in GeneratePools.cpp, so it does
+    # not double these. generate_early turns the toggle on for any list.
+    songs_confined = world.options.shuffle_songs.value == SONG_LOCATIONS
+    for item_name, count in world.options.extra_items.items():
+        # IsEligibleForAdditionalItems: a confined song has no check to go to.
+        if songs_confined and item_name in SONG_LOCATION_ITEM_NAMES:
+            continue
+        for _ in range(count):
             world.multiworld.itempool.append(world.create_item(item_name))
 
     # Balance the pool to exactly the location count. Mandatory items go in
